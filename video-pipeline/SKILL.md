@@ -9,6 +9,21 @@ A code-driven video generator. A video is a Python file holding a list of `Scene
 
 The project source sits next to this file: `pipeline/`, `scripts/`, `docs/`, `assets/fonts/`, `pyproject.toml`, `uv.lock`. Copy this whole folder somewhere writable (it is the project root), then work from there. Do not render inside the skills directory.
 
+## What must be set up locally (checklist)
+
+Install and verify these on the machine that renders. Nothing else is needed.
+
+| Need | Why | Verify |
+|---|---|---|
+| Python 3.11 or newer | the pipeline and scripts | `python3 --version` |
+| `uv` | creates the `.venv` and installs the Python packages | `uv --version` |
+| `ffmpeg` and `ffprobe` on PATH | audio probing and the final MP4 mux; system packages, not Python deps | `ffmpeg -version && ffprobe -version` |
+| Internet access while rendering | `edge-tts` fetches Microsoft neural voices online | `curl -sI https://speech.platform.bing.com` |
+| Writable project folder with a few GB free | renders and frames go to `out/` and `out/work/` | `df -h .` |
+| The bundled fonts in `assets/fonts/` | text and captions (already included) | `ls assets/fonts` |
+
+No GPU, no API key, no account and no model download are required. Rendering is CPU only. Keep the project outside the skills directory.
+
 ## First-time setup
 
 1. Prerequisites: Python 3.11+, [uv](https://docs.astral.sh/uv/), and `ffmpeg` + `ffprobe` on PATH (the code calls `shutil.which("ffmpeg")` and `ffprobe`; install via your package manager, they are not Python deps).
