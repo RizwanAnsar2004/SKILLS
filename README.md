@@ -17,6 +17,7 @@ A collection of Claude Code skills.
 - **[software-engineer](./software-engineer/)** — turn a vague idea into an implementation-ready spec through discovery questions, no code.
 - **[system-qa](./system-qa/)** — black-box QA of a live system without source code.
 - **[system-tester](./system-tester/)** — write scoped test cases and run them for a system whose source you can read.
+- **[video-pipeline](./video-pipeline/)** — code-driven narrated, captioned short videos (animated or whiteboard style, edge-tts, no GPU) rendered from Python scene scripts.
 - **[website-info-collector](./website-info-collector/)** — crawl a whole site with a real browser into structured Markdown.
 - **[website-redesign](./website-redesign/)** — autonomously redesign a live website into a modern, brand-specific new site.
 
