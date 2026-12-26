@@ -1,0 +1,18 @@
+# Example Site on the your server — same shape as /opt/<project>/docker-compose.yaml.
+# Lives in /var/www/nook next to .env (root only, holds every setting + secret; template: /.env.production.example).
+services:
+  nook-frontend:
+    image: registry.example.com/nook-next:latest
+    ports:
+      - "127.0.0.1:4380:3012"
+    env_file:
+      - .env
+    volumes:
+      # MariaDB on the host through its unix socket — DB_SOCKET in .env
+      - /run/mysqld:/run/mysqld
+      # resized images (AVIF/WebP) survive container restarts
+      - nook-image-cache:/app/.next/cache
+    restart: unless-stopped
+
+volumes:
+  nook-image-cache:

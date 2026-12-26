@@ -1,0 +1,55 @@
+# Dependencies (installed fresh in the image)
+node_modules
+panel/node_modules
+Tests/ui/node_modules
+
+# Production builds, caches & generated files (recreated by `npm run build`)
+.next
+.next-*
+out
+build
+.turbo
+public/admin
+public/js
+src/client/manifest.json
+src/generated
+*.tsbuildinfo
+next-env.d.ts
+
+# Local environment variables & secrets (the container gets its env file at runtime instead)
+# every env file (real production values are passed at runtime with --env-file / env_file, never baked in)
+.env
+.env.*
+!.env.example
+!.env.production.example
+panel/.env
+panel/.env*.local
+
+# Local uploads (media lives in S3/MinIO/RustFS)
+storage/uploads/*
+
+# Version Control
+.git
+.gitignore
+
+# Docker files & configurations
+docker-compose*.yml
+docker-compose*.yaml
+.dockerignore
+deploy
+
+# IDE, Editor, and OS specific files
+.vscode
+.idea
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Documentation, tests & QA output
+*.md
+!AGENTS.md
+Tests
+.system-qa
+.playwright-mcp
+__pycache__

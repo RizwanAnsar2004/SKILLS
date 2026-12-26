@@ -1,0 +1,122 @@
+# <App> — nginx in front of `next start` (127.0.0.1:3000).
+# Goals: fast first byte (micro-cache of public HTML), small transfers (brotli/gzip), assets cached for a year,
+# and rate limits at the edge so floods never reach Node. The app keeps its own per-endpoint limits too
+# (orders, contact, newsletter, tracking, login — see src/app/v1/api/**/route.ts).
+
+# ---- http {} level (put these in nginx.conf → http block, or keep this file included from it) ----
+# Page cache: public HTML only (the app marks it `public, s-maxage=60, stale-while-revalidate=86400`).
+proxy_cache_path /var/cache/nginx/app levels=1:2 keys_zone=app_pages:20m max_size=512m inactive=1d use_temp_path=off;
+
+# Rate limits per client IP. Bursts absorb normal page loads (HTML + assets come from cache/static anyway).
+limit_req_zone $binary_remote_addr zone=app_pages:10m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=app_api:10m   rate=20r/s;
+limit_req_zone $binary_remote_addr zone=app_login:10m rate=10r/m;
+limit_req_status 429;
+limit_conn_zone $binary_remote_addr zone=app_conn:10m;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name example.com www.example.com;
+    return 301 https://example.com$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:app_ssl:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+
+    client_max_body_size 6m;
+    limit_conn app_conn 40;
+    keepalive_timeout 65;
+
+    # ---- compression (Next's own gzip is skipped when nginx already compressed) ----
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 6;
+    gzip_min_length 512;
+    gzip_proxied any;
+    gzip_types text/css application/javascript application/json image/svg+xml text/plain application/xml application/manifest+json;
+    # Brotli (~15% smaller than gzip) — needs the ngx_brotli module (e.g. `apt install libnginx-mod-http-brotli-filter`):
+    # brotli on;
+    # brotli_comp_level 5;
+    # brotli_types text/html text/css application/javascript application/json image/svg+xml text/plain application/xml application/manifest+json;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Connection "";
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;   # the app trusts 1 proxy hop (TRUST_PROXY_HOPS=1)
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    # ---- immutable, content-hashed files: never revalidated ----
+    location /_next/static/ {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_cache app_pages;
+        proxy_cache_valid 200 365d;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        access_log off;
+    }
+    location /js/ {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_cache app_pages;
+        proxy_cache_valid 200 365d;
+        access_log off;
+    }
+    location /admin/assets/ {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_cache app_pages;
+        proxy_cache_valid 200 365d;
+        access_log off;
+    }
+    # optimised images (AVIF/WebP, resized) and uploaded media — the app sends long cache headers
+    location ~ ^/(_next/image|media/) {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_cache app_pages;
+        proxy_cache_valid 200 30d;
+        proxy_cache_lock on;
+        limit_req zone=app_pages burst=80 nodelay;
+        access_log off;
+    }
+
+    # ---- API: never cached here (the app sends no-store); rate limited ----
+    location = /v1/api/auth/login {
+        proxy_pass http://127.0.0.1:3000;
+        limit_req zone=app_login burst=5 nodelay;
+    }
+    location /v1/api/ {
+        proxy_pass http://127.0.0.1:3000;
+        limit_req zone=app_api burst=60 nodelay;
+    }
+
+    # ---- CMS panel: private, never cached ----
+    location /admin {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_no_cache 1;
+        proxy_cache_bypass 1;
+        limit_req zone=app_pages burst=40 nodelay;
+    }
+
+    # ---- public pages: 60 s micro-cache, served stale while refreshing in the background ----
+    # A CMS change shows within a minute; Node renders each page at most once a minute however busy the site gets.
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_cache app_pages;
+        proxy_cache_key $scheme$host$request_uri;
+        proxy_cache_valid 200 301 308 60s;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+        proxy_cache_background_update on;
+        proxy_cache_lock on;
+        add_header X-Cache $upstream_cache_status;
+        limit_req zone=app_pages burst=40 nodelay;
+    }
+}
