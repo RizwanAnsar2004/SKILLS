@@ -9,6 +9,7 @@ A collection of Claude Code skills.
 - **[fullstack-next](./fullstack-next/)** — full-stack Next.js site with SEO-first public side, `/v1/api` backend and React CMS.
 - **[linkedin-auto-apply](./linkedin-auto-apply/)** — résumé-driven LinkedIn job-hunt pipeline: discover jobs → score against the résumé → generate a JD-tailored résumé (HTML + PDF) per qualifying job → apply through the right channel → emailed summary.
 - **[linkedin-profile-optimizer](./linkedin-profile-optimizer/)** — rewrite a LinkedIn profile for recruiter visibility.
+- **[cv-job-apply-setup](./cv-job-apply-setup/)** — first-time setup guide for a CV generation and job-apply pipeline (accounts, CV build, apply steps, thresholds, browser setup, checklist).
 - **[op](./op/)** — list pending OpenProject tickets or open one by number (read-only).
 - **[op-fix](./op-fix/)** — investigate and fix assigned OpenProject tickets, then mark them Code Committed.
 - **[python-builder](./python-builder/)** — scaffold and modify FastAPI backends in one fixed layered structure.
